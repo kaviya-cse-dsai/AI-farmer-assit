@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Farmer Assistant</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f8ff;
+      padding: 20px;
+    }
+    section {
+      background: #fff;
+      padding: 15px;
+      margin-bottom: 30px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h2 {
+      color: #2e8b57;
+    }
+    button {
+      background-color: #2e8b57;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      margin-bottom: 10px;
+    }
+    #google_translate_element {
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 🌐 Language Switcher -->
+  <h1>🌿 AI Farmer Assistant</h1>
+  <p><strong>Select your language:</strong></p>
+  <div id="google_translate_element"></div>
+
+  <!-- ✅ Task 1: Set Reminder -->
+  <section>
+    <h2>Task 1: Set Farming Reminders</h2>
+    <label for="task">Choose Task:</label>
+    <select id="task">
+      <option value="fertilization">Fertilization</option>
+      <option value="spraying">Spraying</option>
+      <option value="harvesting">Harvesting</option>
+    </select>
+
+    <label for="date">Select Date:</label>
+    <input type="date" id="date">
+
+    <button onclick="setReminder()">Set Reminder</button>
+    <p id="reminderOutput"></p>
+
+    <h3>📋 Upcoming Reminders</h3>
+    <ul id="reminderList"></ul>
+  </section>
+
+  <!-- ✅ Task 2: Forum -->
+  <section>
+    <h2>Task 2: Farmer Forum</h2>
+    <textarea id="forumPost" placeholder="Share your tip or question..."></textarea>
+    <button onclick="postMessage()">Post</button>
+    <div id="forumMessages"></div>
+  </section>
+
+  <!-- ✅ Task 3: Call an Expert -->
+  <section>
+    <h2>Task 3: Call an Expert</h2>
+    <label for="crop">Select Crop:</label>
+    <select id="crop">
+      <option value="rice">Rice</option>
+      <option value="wheat">Wheat</option>
+      <option value="cotton">Cotton</option>
+    </select>
+    <button onclick="showHelpline()">Show Helpline</button>
+    <p id="helpline"></p>
+  </section>
+
+  <!-- ✅ Task 4: Voice Access -->
+  <section>
+    <h2>Task 4: Voice Access</h2>
+    <button onclick="startListening()">🎤 Speak</button>
+    <p id="voiceOutput"></p>
+  </section>
+
+  <!-- 🌐 Google Translate Script -->
+  <script type="text/javascript"
+    src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit">
+  </script>
+
+  <script type="text/javascript">
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({
+        pageLanguage: 'en',
+        includedLanguages: 'ta,hi,te,ml,mr',
+        layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+      }, 'google_translate_element');
+    }
+
+    // ✅ Task 1: Set Reminder (local display only)
+    function setReminder() {
+      const task = document.getElementById("task").value;
+      const date = document.getElementById("date").value;
+      document.getElementById("reminderOutput").textContent = `✅ Reminder set for ${task} on ${date}`;
+    }
+
+    // ✅ Task 2: Forum Post
+    function postMessage() {
+      const msg = document.getElementById("forumPost").value;
+      const forum = document.getElementById("forumMessages");
+      const newMsg = document.createElement("p");
+      newMsg.textContent = `🗣️ ${msg}`;
+      forum.appendChild(newMsg);
+      document.getElementById("forumPost").value = "";
+    }
+
+    // ✅ Task 3: Show Helpline
+    function showHelpline() {
+      const crop = document.getElementById("crop").value;
+      const helplines = {
+        rice: "📞 1800-123-456 (Rice Expert)",
+        wheat: "📞 1800-234-567 (Wheat Expert)",
+        cotton: "📞 1800-345-678 (Cotton Expert)"
+      };
+      document.getElementById("helpline").textContent = helplines[crop];
+    }
+
+    // ✅ Task 4: Voice Access with Reminder Autofill
+    function startListening() {
+      const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = 'en-IN'; // Change to 'ta-IN', 'hi-IN', etc. for native languages
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      document.getElementById("voiceOutput").textContent = "🎙️ Listening...";
+      recognition.start();
+
+      recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("voiceOutput").textContent = `🎙️ You said: "${transcript}"`;
+
+        const parts = transcript.toLowerCase().split(" on ");
+        if (parts.length === 2) {
+          const task = parts[0].trim();
+          const date = parseSpokenDate(parts[1].trim());
+
+          const validTasks = ["fertilization", "spraying", "harvesting"];
+          if (validTasks.includes(task)) {
+            document.getElementById("task").value = task;
+            document.getElementById("date").value = date;
+          } else {
+            document.getElementById("voiceOutput").textContent += " ⚠️ Task not recognized.";
+          }
+        }
+      };
+
+      recognition.onerror = function(event) {
+        document.getElementById("voiceOutput").textContent = "⚠️ Voice input failed.";
+        console.error("Voice error:", event.error);
+      };
+    }
+
+    // 🧠 Helper: Convert spoken date to actual date
+    function parseSpokenDate(spoken) {
+      const today = new Date();
+      spoken = spoken.toLowerCase();
+
+      if (spoken === "today") return today.toISOString().split("T")[0];
+      if (spoken === "tomorrow") {
+        const tomorrow = new Date(today);
+        tomorrow.setDate(today.getDate() + 1);
+        return tomorrow.toISOString().split("T")[0];
+      }
+
+      const days = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+      const targetDay = days.indexOf(spoken);
+      if (targetDay !== -1) {
+        const result = new Date(today);
+        const diff = (targetDay + 7 - today.getDay()) % 7 || 7;
+        result.setDate(today.getDate() + diff);
+        return result.toISOString().split("T")[0];
+      }
+
+      return ""; // fallback
+    }
+  </script>
+
+</body>
+</html>
